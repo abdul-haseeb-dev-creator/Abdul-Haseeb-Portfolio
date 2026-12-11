@@ -33,6 +33,9 @@ const esc = (s: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+// Project name without its subtitle, for descriptive link text ("Rizq Mart website").
+const shortName = (title: string) => title.split(/\s[–—-]\s/)[0].trim();
+
 const sameAs = [personalInfo.linkedin, personalInfo.github];
 
 // +92 315 8494192 in international (E.164) form, built from the local number.
@@ -211,9 +214,9 @@ function staticHtml() {
   const projectItems = projects
     .map((p) => {
       const links = [
-        p.webUrl && `<a href="${esc(p.webUrl)}">Website</a>`,
-        p.appStoreUrl && `<a href="${esc(p.appStoreUrl)}">App Store</a>`,
-        p.playStoreUrl && `<a href="${esc(p.playStoreUrl)}">Google Play</a>`,
+        p.webUrl && `<a href="${esc(p.webUrl)}">${esc(shortName(p.title))} website</a>`,
+        p.appStoreUrl && `<a href="${esc(p.appStoreUrl)}">${esc(shortName(p.title))} on the App Store</a>`,
+        p.playStoreUrl && `<a href="${esc(p.playStoreUrl)}">${esc(shortName(p.title))} on Google Play</a>`,
       ]
         .filter(Boolean)
         .join(' · ');
@@ -436,9 +439,9 @@ function servicePageHtml(sp: ServicePage) {
   const projectCards = matched
     .map((p) => {
       const links = [
-        p.webUrl && `<a href="${esc(p.webUrl)}" rel="noopener">Website</a>`,
-        p.appStoreUrl && `<a href="${esc(p.appStoreUrl)}" rel="noopener">App Store</a>`,
-        p.playStoreUrl && `<a href="${esc(p.playStoreUrl)}" rel="noopener">Google Play</a>`,
+        p.webUrl && `<a href="${esc(p.webUrl)}" rel="noopener">${esc(shortName(p.title))} website</a>`,
+        p.appStoreUrl && `<a href="${esc(p.appStoreUrl)}" rel="noopener">${esc(shortName(p.title))} on the App Store</a>`,
+        p.playStoreUrl && `<a href="${esc(p.playStoreUrl)}" rel="noopener">${esc(shortName(p.title))} on Google Play</a>`,
       ]
         .filter(Boolean)
         .join(' · ');
