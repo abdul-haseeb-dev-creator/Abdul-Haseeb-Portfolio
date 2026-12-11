@@ -8,6 +8,7 @@ import {
   skillCategories,
   education,
 } from './src/data';
+import { servicePages, type ServicePage } from './src/seo/servicePages';
 
 /**
  * Build-time SEO / AEO / GEO plugin.
@@ -37,6 +38,7 @@ const sameAs = [personalInfo.linkedin, personalInfo.github];
 // +92 315 8494192 in international (E.164) form, built from the local number.
 const PHONE = `+92${personalInfo.phone.replace(/^0/, '')}`;
 const OG_IMAGE = `${SITE}/og-image.jpg`;
+const pageUrl = (slug: string) => `${SITE}/services/${slug}/`;
 
 function jsonLd() {
   const person = {
@@ -253,7 +255,8 @@ function staticHtml() {
             personalInfo.github,
           )}">GitHub</a> · <a href="mailto:${esc(personalInfo.email)}">Email</a> · <a href="https://wa.me/${PHONE.slice(1)}">WhatsApp ${esc(PHONE)}</a></p>
         </header>
-        <section><h2>Services</h2><ul>${serviceItems}</ul></section>
+        <section><h2>Services</h2><ul>${serviceItems}</ul>
+          <p>${servicePages.map((sp) => `<a href="/services/${sp.slug}/">${esc(sp.label)}</a>`).join(' · ')}</p></section>
         <section><h2>Skills</h2><ul>${skillItems}</ul></section>
         <section><h2>Experience</h2><ul>${expItems}</ul></section>
         <section><h2>Featured Projects</h2>${projectItems}</section>
@@ -278,6 +281,9 @@ Location: ${personalInfo.location}. Open to remote full-time, contract and freel
 - GitHub: ${personalInfo.github}
 - WhatsApp: https://wa.me/${PHONE.slice(1)} (${PHONE})
 - Email: ${personalInfo.email}
+
+## Service pages
+${servicePages.map((sp) => `- [${sp.label}](${pageUrl(sp.slug)}): ${sp.description}`).join('\n')}
 
 ## Services
 ${services.map((s) => `- ${s.title}: ${s.description}`).join('\n')}
@@ -307,6 +313,249 @@ ${faqs.map((f) => `### ${f.question}\n${f.answer}`).join('\n\n')}
 `;
 }
 
+// ---------------------------------------------------------------------------
+// Service landing pages (/services/<slug>/): plain static HTML, no JavaScript
+// bundle, so they are fast and fully readable by every crawler.
+// ---------------------------------------------------------------------------
+
+const GA_ID = 'G-KWQDM49SLN';
+const WHATSAPP = `https://wa.me/${PHONE.slice(1)}`;
+
+const pageCss = `
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;src:url("/fonts/bricolage-grotesque-latin.woff2") format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#eef0f3;color:#121417;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:#1757c2}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.top{background:#fff;border-bottom:1px solid #e2e5ea}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;color:#121417;text-decoration:none;font:600 17px "Bricolage Grotesque",system-ui,sans-serif}
+.brand img{width:32px;height:32px;border-radius:9px;object-fit:cover;object-position:top}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;background:#0b7a55;color:#fff;font-weight:600;text-decoration:none}
+.btn:hover{background:#08643f}
+.btn.ghost{background:#fff;color:#121417;border:1px solid #e2e5ea}
+.crumbs{font-size:14px;color:#565c66;margin:24px 0 0}
+.crumbs a{color:#565c66}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.15}
+h1{font-size:clamp(32px,5vw,48px);margin:12px 0 16px}
+h2{font-size:26px;margin:0 0 16px}
+h3{font-size:18px;margin:0 0 4px}
+.lead p{font-size:18px;color:#2b2f35;max-width:65ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 8px}
+section{margin:40px 0}
+.card{background:#fff;border:1px solid #e2e5ea;border-radius:16px;padding:20px 22px}
+.offers{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.offers li{background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:14px 16px}
+.projects{display:grid;gap:12px}
+.meta{font-size:14px;color:#565c66;margin:0 0 8px}
+.tech{font-size:14px;color:#565c66;margin:8px 0 0}
+.links{font-size:14px;margin:8px 0 0}
+.faq h3{margin-top:18px}
+.faq p{margin:4px 0 0;color:#2b2f35}
+.related{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
+.related a{display:inline-block;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #e2e5ea;color:#121417;text-decoration:none;font-size:15px}
+footer{border-top:1px solid #e2e5ea;margin-top:56px;padding:24px 0 40px;font-size:14px;color:#565c66}
+`;
+
+function pageShell(opts: { title: string; description: string; url: string; jsonLd: object; body: string }) {
+  const ld = JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${esc(opts.title)}</title>
+<meta name="description" content="${esc(opts.description)}" />
+<link rel="canonical" href="${opts.url}" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Abdul Haseeb Portfolio" />
+<meta property="og:url" content="${opts.url}" />
+<meta property="og:title" content="${esc(opts.title)}" />
+<meta property="og:description" content="${esc(opts.description)}" />
+<meta property="og:image" content="${OG_IMAGE}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${esc(opts.title)}" />
+<meta name="twitter:description" content="${esc(opts.description)}" />
+<meta name="twitter:image" content="${OG_IMAGE}" />
+<meta name="theme-color" content="#ffffff" />
+<script type="application/ld+json">${ld}</script>
+<style>${pageCss}</style>
+<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="/"><img src="/profile.jpeg" alt="" width="32" height="32" />${esc(personalInfo.name)}</a>
+<a class="btn" href="${WHATSAPP}" rel="noopener">WhatsApp</a>
+</div></header>
+<main class="wrap">
+${opts.body}
+</main>
+<footer><div class="wrap">
+<p><a href="/">${esc(personalInfo.name)}</a>, ${esc(personalInfo.location)} · <a href="mailto:${esc(personalInfo.email)}">${esc(personalInfo.email)}</a> · <a href="${WHATSAPP}" rel="noopener">WhatsApp ${esc(PHONE)}</a> · <a href="${esc(personalInfo.linkedin)}" rel="noopener">LinkedIn</a> · <a href="${esc(personalInfo.github)}" rel="noopener">GitHub</a></p>
+</div></footer>
+</body>
+</html>
+`;
+}
+
+const breadcrumb = (items: { name: string; url: string }[]) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: it.url })),
+});
+
+const personRef = {
+  '@type': 'Person',
+  '@id': `${URL}#person`,
+  name: personalInfo.name,
+  url: URL,
+  sameAs,
+};
+
+function ctaHtml() {
+  return `<div class="cta"><a class="btn" href="${WHATSAPP}" rel="noopener">Message me on WhatsApp</a><a class="btn ghost" href="mailto:${esc(
+    personalInfo.email,
+  )}">Email me</a><a class="btn ghost" href="/#work">See all ${projects.length} projects</a></div>`;
+}
+
+function servicePageHtml(sp: ServicePage) {
+  const url = pageUrl(sp.slug);
+  const matched = projects.filter(sp.match);
+  const pageFaqs = sp.faqQuestions
+    .map((q) => faqs.find((f) => f.question === q))
+    .filter((f): f is (typeof faqs)[number] => !!f);
+  if (pageFaqs.length !== sp.faqQuestions.length) {
+    throw new Error(`servicePages: a FAQ question on /services/${sp.slug}/ is not in src/data.ts`);
+  }
+
+  const projectCards = matched
+    .map((p) => {
+      const links = [
+        p.webUrl && `<a href="${esc(p.webUrl)}" rel="noopener">Website</a>`,
+        p.appStoreUrl && `<a href="${esc(p.appStoreUrl)}" rel="noopener">App Store</a>`,
+        p.playStoreUrl && `<a href="${esc(p.playStoreUrl)}" rel="noopener">Google Play</a>`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return `<article class="card"><h3>${esc(p.title)}</h3><p class="meta">${esc(p.category)}${
+        p.platforms?.length ? ` · ${esc(p.platforms.join(', '))}` : ''
+      }</p><p>${esc(p.description)}</p><p class="tech">Tech: ${esc(p.technologies.join(', '))}</p>${
+        links ? `<p class="links">${links}</p>` : ''
+      }</article>`;
+    })
+    .join('\n');
+
+  const others = servicePages
+    .filter((o) => o.slug !== sp.slug)
+    .map((o) => `<li><a href="/services/${o.slug}/">${esc(o.label)}</a></li>`)
+    .join('');
+
+  const body = `
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/services/">Services</a> › ${esc(sp.label)}</nav>
+<div class="lead">
+<h1>${esc(sp.h1)}</h1>
+${sp.intro.map((p) => `<p>${esc(p)}</p>`).join('\n')}
+</div>
+${ctaHtml()}
+<section><h2>What I build</h2><ul class="offers">${sp.offers.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></section>
+<section><h2>Client projects (${matched.length})</h2><div class="projects">${projectCards}</div></section>
+<section class="faq"><h2>Questions</h2>${pageFaqs
+    .map((f) => `<h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p>`)
+    .join('\n')}</section>
+<section><h2>Start a project</h2><p>Tell me what you want to build and I will reply with how I would approach it, the timeline and a quote.</p>${ctaHtml()}</section>
+<section><h2>Other services</h2><ul class="related">${others}</ul></section>`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: sp.title,
+        description: sp.description,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${URL}#website` },
+        about: { '@id': `${url}#service` },
+        breadcrumb: { '@id': `${url}#breadcrumb` },
+      },
+      {
+        '@type': 'Service',
+        '@id': `${url}#service`,
+        name: sp.h1,
+        serviceType: sp.serviceType,
+        description: sp.description,
+        url,
+        provider: personRef,
+        areaServed: ['Pakistan', 'United Arab Emirates', 'United States', 'Europe', 'Worldwide'],
+      },
+      { ...breadcrumb([
+        { name: 'Home', url: URL },
+        { name: 'Services', url: `${SITE}/services/` },
+        { name: sp.label, url },
+      ]), '@id': `${url}#breadcrumb` },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        mainEntity: pageFaqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        })),
+      },
+    ],
+  };
+
+  return pageShell({ title: sp.title, description: sp.description, url, jsonLd, body });
+}
+
+function servicesHubHtml() {
+  const url = `${SITE}/services/`;
+  const title = `Services | ${personalInfo.name}, App & Full Stack Developer`;
+  const description =
+    'Mobile app, React Native, Laravel, e-commerce, delivery app and real estate CRM development by Abdul Haseeb, a full stack developer in Karachi, Pakistan.';
+  const cards = servicePages
+    .map(
+      (sp) =>
+        `<article class="card"><h2 style="font-size:20px;margin:0 0 6px"><a href="/services/${sp.slug}/">${esc(
+          sp.h1,
+        )}</a></h2><p style="margin:0">${esc(sp.description)}</p></article>`,
+    )
+    .join('\n');
+  const body = `
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Services</nav>
+<div class="lead">
+<h1>App and web development services</h1>
+<p>${esc(personalInfo.summary)}</p>
+</div>
+${ctaHtml()}
+<section class="projects">${cards}</section>`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: title,
+        description,
+        isPartOf: { '@id': `${URL}#website` },
+        about: { '@id': `${URL}#person` },
+      },
+      breadcrumb([
+        { name: 'Home', url: URL },
+        { name: 'Services', url },
+      ]),
+    ],
+  };
+  return pageShell({ title, description, url, jsonLd, body });
+}
+
 function sitemap() {
   const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -319,6 +568,22 @@ function sitemap() {
     <image:image><image:loc>${SITE}/profile.jpeg</image:loc></image:image>
     <image:image><image:loc>${OG_IMAGE}</image:loc></image:image>
   </url>
+  <url>
+    <loc>${SITE}/services/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+${servicePages
+  .map(
+    (sp) => `  <url>
+    <loc>${pageUrl(sp.slug)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>`,
+  )
+  .join('\n')}
 </urlset>
 `;
 }
@@ -332,6 +597,10 @@ export default function seoPlugin(): Plugin {
         .replace('<div id="root"></div>', `<div id="root">${staticHtml()}\n    </div>`);
     },
     generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'services/index.html', source: servicesHubHtml() });
+      for (const sp of servicePages) {
+        this.emitFile({ type: 'asset', fileName: `services/${sp.slug}/index.html`, source: servicePageHtml(sp) });
+      }
       this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsTxt() });
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
     },
