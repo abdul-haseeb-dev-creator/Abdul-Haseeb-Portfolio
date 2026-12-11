@@ -6,6 +6,7 @@ import Work from './components/Work';
 import { Experience, Information } from './components/History';
 import { Services, Reviews, Questions, Contact, Footer } from './components/Closing';
 import WhatsAppButton from './components/WhatsAppButton';
+import ServiceLinks from './components/ServiceLinks';
 
 export default function App() {
 
@@ -86,6 +87,7 @@ export default function App() {
         <Reviews />
         <Questions />
         <Contact />
+        <ServiceLinks />
       </main>
       <Footer />
       <WhatsAppButton />
