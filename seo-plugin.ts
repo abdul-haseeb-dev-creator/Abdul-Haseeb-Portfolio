@@ -20,7 +20,7 @@ import { servicePages, type ServicePage } from './src/seo/servicePages';
  *   1. injects a semantic static HTML version of the page inside #root
  *      (React replaces it as soon as it mounts),
  *   2. injects JSON-LD structured data (Person, WebSite, ProfessionalService, FAQPage),
- *   3. emits sitemap.xml and llms.txt into the build output.
+ *   3. emits sitemap.xml, llms.txt and llms-full.txt into the build output.
  */
 
 const SITE = personalInfo.siteUrl.replace(/\/$/, '');
@@ -284,6 +284,7 @@ Location: ${personalInfo.location}. Open to remote full-time, contract and freel
 - GitHub: ${personalInfo.github}
 - WhatsApp: https://wa.me/${PHONE.slice(1)} (${PHONE})
 - Email: ${personalInfo.email}
+- Full version of this file (case studies, service pages): ${SITE}/llms-full.txt
 
 ## Service pages
 ${servicePages.map((sp) => `- [${sp.label}](${pageUrl(sp.slug)}): ${sp.description}`).join('\n')}
@@ -313,6 +314,50 @@ ${projects
 
 ## FAQ
 ${faqs.map((f) => `### ${f.question}\n${f.answer}`).join('\n\n')}
+`;
+}
+
+/**
+ * llms-full.txt: the long version of llms.txt for AI answer engines that want
+ * everything in one fetch (full project case studies and every service page).
+ */
+function llmsFullTxt() {
+  const projectBlock = (p: (typeof projects)[number]) => {
+    const lines = [
+      `### ${p.title}`,
+      `Category: ${p.category}. Platforms: ${(p.platforms ?? []).join(', ') || 'n/a'}.`,
+      p.description,
+      p.problem && `Problem: ${p.problem}`,
+      p.solution && `Solution: ${p.solution}`,
+      p.features.length ? `Features: ${p.features.map((f) => f.replace(/\.$/, '')).join('; ')}.` : '',
+      p.results && `Results: ${p.results}`,
+      `Tech: ${p.technologies.join(', ')}.`,
+      [
+        p.webUrl && `Website: ${p.webUrl}`,
+        p.playStoreUrl && `Google Play: ${p.playStoreUrl}`,
+        p.appStoreUrl && `App Store: ${p.appStoreUrl}`,
+      ]
+        .filter(Boolean)
+        .join(' | '),
+    ];
+    return lines.filter(Boolean).join('\n');
+  };
+  const pageBlock = (sp: ServicePage) =>
+    [
+      `### ${sp.h1}`,
+      `URL: ${pageUrl(sp.slug)}`,
+      ...sp.intro,
+      `What is included:\n${sp.offers.map((o) => `- ${o}`).join('\n')}`,
+    ].join('\n\n');
+
+  return `${llmsTxt()}
+## Service pages in full
+
+${servicePages.map(pageBlock).join('\n\n')}
+
+## Project case studies
+
+${projects.map(projectBlock).join('\n\n')}
 `;
 }
 
@@ -605,6 +650,7 @@ export default function seoPlugin(): Plugin {
         this.emitFile({ type: 'asset', fileName: `services/${sp.slug}/index.html`, source: servicePageHtml(sp) });
       }
       this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsTxt() });
+      this.emitFile({ type: 'asset', fileName: 'llms-full.txt', source: llmsFullTxt() });
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() });
     },
   };
