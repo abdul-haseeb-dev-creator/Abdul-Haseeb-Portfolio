@@ -435,6 +435,7 @@ function pageShell(opts: { title: string; description: string; url: string; json
 <style>${pageCss}</style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');</script>
+<script defer src="/track.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -604,13 +605,20 @@ ${ctaHtml()}
   return pageShell({ title, description, url, jsonLd, body });
 }
 
+/**
+ * Sitemap dates. Google only trusts lastmod when it matches real changes, so these are set by hand:
+ * change them when the page's content changes, not on every deploy. Service pages carry their own
+ * `updated` date in src/seo/servicePages.ts.
+ */
+const HOME_UPDATED = '2026-12-22';
+const SERVICES_HUB_UPDATED = '2026-12-11';
+
 function sitemap() {
-  const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>${URL}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${HOME_UPDATED}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>${SITE}/profile.jpeg</image:loc></image:image>
@@ -618,7 +626,7 @@ function sitemap() {
   </url>
   <url>
     <loc>${SITE}/services/</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${SERVICES_HUB_UPDATED}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -626,7 +634,7 @@ ${servicePages
   .map(
     (sp) => `  <url>
     <loc>${pageUrl(sp.slug)}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${sp.updated}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>`,

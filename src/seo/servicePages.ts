@@ -27,6 +27,8 @@ export interface ServicePage {
   match: (p: Project) => boolean;
   /** questions from `faqs` in src/data.ts, matched exactly */
   faqQuestions: string[];
+  /** YYYY-MM-DD of the last real content change, used as lastmod in the sitemap */
+  updated: string;
 }
 
 const has = (p: Project, ...tech: string[]) =>
@@ -59,6 +61,7 @@ export const servicePages: ServicePage[] = [
       'How much does it cost to build a mobile app?',
       'Can you publish my app on Google Play and the App Store?',
     ],
+    updated: '2026-12-11',
   },
   {
     slug: 'react-native-developer',
@@ -85,6 +88,7 @@ export const servicePages: ServicePage[] = [
       'Can you work on existing projects?',
       'Are you available for freelance or full-time opportunities?',
     ],
+    updated: '2026-12-11',
   },
   {
     slug: 'laravel-developer',
@@ -111,6 +115,7 @@ export const servicePages: ServicePage[] = [
       'Can you work on existing projects?',
       'How do you ensure code quality?',
     ],
+    updated: '2026-12-11',
   },
   {
     slug: 'ecommerce-app-development',
@@ -136,6 +141,7 @@ export const servicePages: ServicePage[] = [
       'Can you build the admin panel and backend too, or only the app?',
       'How much does it cost to build a mobile app?',
     ],
+    updated: '2026-12-11',
   },
   {
     slug: 'delivery-app-development',
@@ -161,6 +167,7 @@ export const servicePages: ServicePage[] = [
       'Which industries have you built apps for?',
       'Do you provide maintenance after the app goes live?',
     ],
+    updated: '2026-12-11',
   },
   {
     slug: 'real-estate-crm-development',
@@ -186,5 +193,6 @@ export const servicePages: ServicePage[] = [
       'Can you build the admin panel and backend too, or only the app?',
       'Can you work on existing projects?',
     ],
+    updated: '2026-12-11',
   },
 ];

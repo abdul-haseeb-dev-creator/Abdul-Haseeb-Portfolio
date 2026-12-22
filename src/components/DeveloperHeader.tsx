@@ -77,21 +77,25 @@ export default function DeveloperHeader() {
             </p>
           </div>
 
-          <h1
-            id="name"
-            aria-label={personalInfo.name}
-            className="mt-7 font-display text-[64px] sm:text-[92px] lg:text-[104px] font-bold leading-[0.92] tracking-[-0.045em]"
-          >
-            {personalInfo.name.split(' ').map((w, i) => (
-              <span key={w} aria-hidden="true" className="block">
-                <span className="mask-word">
-                  <span style={{ '--w': i } as Record<string, number>}>{w}</span>
+          <h1 id="name" className="mt-7 font-display font-bold">
+            <span className="block text-[64px] sm:text-[92px] lg:text-[104px] leading-[0.92] tracking-[-0.045em]">
+              {personalInfo.name.split(' ').map((w, i) => (
+                <span key={w} className="block">
+                  <span className="mask-word">
+                    <span style={{ '--w': i } as Record<string, number>}>{w}</span>
+                  </span>{' '}
                 </span>
-              </span>
-            ))}
+              ))}
+            </span>
+            <span
+              style={stagger(1)}
+              className="rise-in mt-6 block text-[22px] sm:text-[26px] font-semibold leading-tight tracking-[-0.015em] text-mint"
+            >
+              Mobile App &amp; Full Stack Developer in Karachi, Pakistan
+            </span>
           </h1>
 
-          <p style={stagger(1)} className="rise-in mt-6 font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.015em] text-mint">
+          <p style={stagger(1)} className="rise-in mt-3 text-[18px] font-semibold text-white">
             I ship the app, the backend and the admin panel.
           </p>
           <p style={stagger(2)} className="rise-in mt-3 max-w-[54ch] text-[16px] leading-relaxed text-white/80">
